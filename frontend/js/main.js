@@ -70,23 +70,27 @@
 
                 <div class="form-group">
                     <label for="api-base-url">Backend Base URL</label>
-                    <input id="api-base-url" type="url" class="form-control" value="${cfg.BASE_URL}" placeholder="http://localhost:8000" />
+                    <input id="api-base-url" type="url" class="form-control" value="${cfg.BASE_URL}" placeholder="http://127.0.0.1:8000" />
                 </div>
 
                 <div class="form-group">
-                    <label for="api-prefix">API Prefix</label>
-                    <input id="api-prefix" type="text" class="form-control" value="${cfg.API_PREFIX}" placeholder="/api/v1" />
+                    <label for="api-analysis-mode">Analysis Engine</label>
+                    <select id="api-analysis-mode" class="form-control">
+                        <option value="auto" ${cfg.ANALYSIS_MODE === "auto" ? "selected" : ""}>Auto (Gemini AI → Rule-Based fallback)</option>
+                        <option value="ai" ${cfg.ANALYSIS_MODE === "ai" ? "selected" : ""}>Gemini AI (/analyze-ai)</option>
+                        <option value="rule" ${cfg.ANALYSIS_MODE === "rule" ? "selected" : ""}>Rule-Based (/analyze)</option>
+                    </select>
                 </div>
 
                 <div class="form-group" style="display:flex;align-items:center;gap:10px;">
                     <input id="api-use-live" type="checkbox" ${cfg.USE_LIVE_BACKEND ? "checked" : ""} />
-                    <label for="api-use-live" style="margin:0;cursor:pointer;">Use Live Backend API (instead of local demo mode)</label>
+                    <label for="api-use-live" style="margin:0;cursor:pointer;">Use Live FastAPI Backend (instead of offline demo mode)</label>
                 </div>
 
                 <div id="api-test-status" style="font-size:12px;margin-bottom:16px;color:#64746c;"></div>
 
                 <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-test-api">Test /health</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-test-api">Test Connection</button>
                     <button type="button" class="btn btn-primary btn-sm" id="btn-save-api">Save Settings</button>
                 </div>
             </div>
@@ -106,27 +110,28 @@
             statusEl.style.color = "#64746c";
             statusEl.textContent = "Testing connection...";
             try {
-                await window.VowtrailAPI.testConnection();
+                const res = await window.VowtrailAPI.testConnection();
                 statusEl.style.color = "#16a36a";
-                statusEl.textContent = "Connected! /health responded OK.";
+                statusEl.textContent = `Connected! Server says: "${res.message || "OK"}"`;
             } catch (err) {
                 statusEl.style.color = "#dc2626";
-                statusEl.textContent = `Could not reach ${baseUrl}/health (${err.message}). Keep Demo Mode enabled until backend is running.`;
+                statusEl.textContent = `Could not reach ${baseUrl}/ (${err.message}). Start uvicorn or switch to Demo Mode.`;
             }
         });
 
         modal.querySelector("#btn-save-api").addEventListener("click", () => {
-            const baseUrl = modal.querySelector("#api-base-url").value.trim() || "http://localhost:8000";
-            const prefix = modal.querySelector("#api-prefix").value.trim() || "/api/v1";
+            const baseUrl = modal.querySelector("#api-base-url").value.trim() || "http://127.0.0.1:8000";
+            const analysisMode = modal.querySelector("#api-analysis-mode").value || "auto";
             const useLive = modal.querySelector("#api-use-live").checked;
             window.VowtrailAPI.setConfig({
                 BASE_URL: baseUrl,
-                API_PREFIX: prefix,
+                API_PREFIX: "",
+                ANALYSIS_MODE: analysisMode,
                 USE_LIVE_BACKEND: useLive
             });
             updateApiIndicators();
             closeModal();
-            showToast(useLive ? `Switched to Live API (${baseUrl})` : "Switched to Demo Mode");
+            showToast(useLive ? `Connected to Live API (${baseUrl})` : "Switched to Demo Mode");
         });
     }
 

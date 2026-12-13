@@ -473,15 +473,29 @@
             if (!rawRequest) return;
 
             const currentId = state.project ? state.project.id : null;
-            state.project = await window.VowtrailAPI.analysis.analyze(currentId, {
-                title,
-                clientName,
-                rawRequest
-            });
-            state.selectedReqId = state.project.requirements[0] ? state.project.requirements[0].id : null;
-            window.history.replaceState({}, "", `?id=${encodeURIComponent(state.project.id)}`);
-            renderAll();
-            window.VowtrailUI.showToast("Phrase-to-Proof analysis complete!");
+            const btn = document.getElementById("btn-run-analysis");
+            btn.disabled = true;
+            btn.textContent = "Analyzing...";
+            try {
+                state.project = await window.VowtrailAPI.analysis.analyze(currentId, {
+                    title,
+                    clientName,
+                    rawRequest
+                });
+                state.selectedReqId = state.project.requirements[0] ? state.project.requirements[0].id : null;
+                window.history.replaceState({}, "", `?id=${encodeURIComponent(state.project.id)}`);
+                renderAll();
+                const engineMsg =
+                    state.project.analysisEngine === "ai"
+                        ? "Analyzed via Gemini AI!"
+                        : state.project.analysisEngine === "rule"
+                        ? "Analyzed via FastAPI Rule-Based engine!"
+                        : "Analyzed in Offline Demo mode (backend unreachable)";
+                window.VowtrailUI.showToast(engineMsg);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Analyze Request →";
+            }
         });
 
         // 3-Way filter pills
